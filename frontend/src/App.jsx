@@ -1,122 +1,139 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import StatsBar from './components/StatsBar';
+import ApplicationForm from './components/ApplicationForm';
+import FilterBar from './components/FilterBar';
+import ApplicationList from './components/ApplicationList';
+import {
+  getApplications,
+  createApplication,
+  updateApplication,
+  deleteApplication,
+} from './services/applicationService';
+import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [applications, setApplications] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    const fetchApplications = async () => {
+      setLoading(true);
+      setError('');
+
+      try {
+        const data = await getApplications({
+          status: statusFilter === 'All' ? undefined : statusFilter,
+          search: searchQuery.trim() || undefined,
+        });
+        if (active) setApplications(data);
+      } catch (requestError) {
+        if (active) setError(requestError.message);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    fetchApplications();
+    return () => {
+      active = false;
+    };
+  }, [statusFilter, searchQuery]);
+
+  const handleAdd = async (formData) => {
+    setSaving(true);
+    setError('');
+
+    try {
+      const created = await createApplication(formData);
+      setApplications((current) => [created, ...current]);
+    } catch (requestError) {
+      setError(requestError.message);
+      throw requestError;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleStatusChange = async (id, newStatus) => {
+    setError('');
+
+    try {
+      const updated = await updateApplication(id, { status: newStatus });
+      setApplications((current) =>
+        current.map((application) =>
+          application._id === id ? updated : application
+        )
+      );
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    setError('');
+
+    try {
+      await deleteApplication(id);
+      setApplications((current) =>
+        current.filter((application) => application._id !== id)
+      );
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <main className="dashboard">
+      <header className="dashboard-header">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          <p className="eyebrow">Career dashboard</p>
+          <h1>Job Applications</h1>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+      </header>
+
+      {error && (
+        <div className="error-banner" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError('')} aria-label="Dismiss error">
+            &times;
+          </button>
+        </div>
+      )}
+
+      <StatsBar applications={applications} />
+
+      <section className="dashboard-grid">
+        <aside className="form-card">
+          <h2>Add application</h2>
+          <ApplicationForm onAdd={handleAdd} saving={saving} />
+        </aside>
+
+        <section className="applications-panel">
+          <FilterBar
+            search={searchQuery}
+            onSearchChange={setSearchQuery}
+            status={statusFilter}
+            onStatusChange={setStatusFilter}
+          />
+          {loading ? (
+            <p className="loading-message">Loading applications...</p>
+          ) : (
+            <ApplicationList
+              applications={applications}
+              onStatusChange={handleStatusChange}
+              onDelete={handleDelete}
+            />
+          )}
+        </section>
       </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    </main>
+  );
 }
 
-export default App
+export default App;
