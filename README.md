@@ -121,3 +121,71 @@ Open the URL printed by Vite, normally `http://localhost:5173`.
 - **Synchronous Email Delivery:** Status emails are sent inline during the HTTP request; high-volume usage would benefit from a background job queue and rate limiting.
 - **No Pagination or Bulk Import:** Applications load in a single list view without server-side pagination or CSV import/export.
 - **Local Deployment:** Configured for local development (`localhost:5173` and `localhost:5000`) rather than hosted cloud deployment.
+
+
+
+## Application Architecture
+
+CareerFlow follows a decoupled client-server MERN architecture with a single source of truth on the frontend and an MVC-style separation on the backend:
+
+```text
+┌─────────────────────────────┐      REST API (JSON / HTTP)      ┌──────────────────────────────┐
+│   React + Vite Frontend     │ ───────────────────────────────► │   Node.js + Express Server   │
+│   (http://localhost:5173)   │ ◄─────────────────────────────── │   (http://localhost:5000)    │
+│                             │                                  │                              │
+│ • App.jsx (Master State)    │                                  │ • applicationRoutes.js       │
+│ • StatsBar (Live Counters)  │                                  │ • applicationController.js   │
+│ • FilterBar (Search/Pills)  │                                  │ • Application.js (Schema)    │
+│ • ApplicationList (Cards)   │                                  └──────────────┬───────────────┘
+└─────────────────────────────┘                                                 │
+                                                                 ┌──────────────┴───────────────┐
+                                                                 ▼                              ▼
+                                                    ┌────────────────────────┐     ┌────────────────────────┐
+                                                    │     MongoDB Atlas      │     │   Nodemailer SMTP      │
+                                                    │  (Cloud Persistence)   │     │ (Gmail / Ethereal Mail)│
+                                                    └────────────────────────┘     └────────────────────────┘
+
+
+
+
+
+
+## Application Demonstration & Screenshots
+
+### How to Use the App
+1. Open `http://localhost:5173` to view the application counts (Total, Applied, OA, Interview, Offer, Rejected) and existing cards.
+2. Click Add Application to enter the company name, role, student details, work mode, and notes, then save it to MongoDB.
+3. Status badges are locked on the cards by default so they do not change by mistake. Click Edit on any card to update fields or change the hiring stage, then click Save.
+4. Click Send Email on a card to open the email box, edit the subject or message if needed, and send it via Gmail SMTP. Once sent, a green confirmation badge and date appear on the card.
+5. Use the search bar or stage filter buttons at the top to find specific applications, or click the delete icon to remove an entry.
+
+### Screenshots
+
+1. Main Dashboard and Application Stats
+![Dashboard and Pipeline Stats](screenshots/dashboard.jpg)
+
+2. Inline Card Editing
+![Inline Application Edit](screenshots/inline-edit.jpg)
+
+3. Custom Email Composer
+![Inline Email Composer](screenshots/email-composer.jpg)
+
+4. Email Delivered in Gmail
+![Gmail Delivery Confirmation](screenshots/gmail-delivery.png)
+
+## AI Development Experience (Using Code0)
+
+I used Code0 in VS Code while building this project to speed up initial setup and boilerplate code. After generating starting code for routes, controllers, and React components, I tested every endpoint locally with MongoDB Atlas and Gmail SMTP, adjusted the UI flow where needed, and fixed issues like accidental status clicks and environment variable handling.
+
+### Specific Tasks Completed with Code0
+1. Built the initial Express routes (`applicationRoutes.js`), controller CRUD functions (`applicationController.js`), and the Mongoose `Application` schema.
+2. Added the `/api/applications/:id/send-email` endpoint using Nodemailer with Gmail SMTP and an Ethereal fallback for testing.
+3. Updated the frontend cards to replace always-open status dropdowns with locked badges and an inline Edit/Save mode connected to `PATCH` requests.
+4. Added `.env.example` files and verified `.gitignore` rules so database credentials and app passwords stay out of GitHub.
+
+## Known Limitations
+
+- No user login or authentication yet, so all applications are stored in a single shared workspace.
+- Emails are sent synchronously during the API request without a background queue or rate limiter.
+- All records load on a single page without pagination or CSV import/export.
+- Configured to run locally (`localhost:5173` and `localhost:5000`) rather than hosted on a cloud server.
