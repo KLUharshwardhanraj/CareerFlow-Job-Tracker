@@ -146,7 +146,7 @@ CareerFlow follows a decoupled client-server MERN architecture with a single sou
                                                     └────────────────────────┘     └────────────────────────┘
 
 
-
+```
 
 
 
