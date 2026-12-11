@@ -8,6 +8,7 @@ import {
   createApplication,
   updateApplication,
   deleteApplication,
+  sendStatusEmail,
 } from './services/applicationService';
 import './App.css';
 
@@ -60,18 +61,37 @@ function App() {
     }
   };
 
-  const handleStatusChange = async (id, newStatus) => {
+  const handleUpdate = async (id, data) => {
     setError('');
 
     try {
-      const updated = await updateApplication(id, { status: newStatus });
+      const updated = await updateApplication(id, data);
       setApplications((current) =>
         current.map((application) =>
           application._id === id ? updated : application
         )
       );
+      return updated;
     } catch (requestError) {
       setError(requestError.message);
+      return null;
+    }
+  };
+
+  const handleSendEmail = async (id, payload) => {
+    setError('');
+
+    try {
+      const { application } = await sendStatusEmail(id, payload);
+      setApplications((current) =>
+        current.map((item) =>
+          item._id === id ? application : item
+        )
+      );
+      return application;
+    } catch (requestError) {
+      setError(requestError.message);
+      throw requestError;
     }
   };
 
@@ -126,7 +146,8 @@ function App() {
           ) : (
             <ApplicationList
               applications={applications}
-              onStatusChange={handleStatusChange}
+              onUpdate={handleUpdate}
+              onSendEmail={handleSendEmail}
               onDelete={handleDelete}
             />
           )}

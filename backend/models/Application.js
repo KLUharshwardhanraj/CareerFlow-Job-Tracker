@@ -18,6 +18,10 @@ const applicationSchema = new mongoose.Schema(
     jobUrl: String,
     appliedDate: { type: Date, default: Date.now },
     notes: { type: String, maxlength: 500 },
+    studentName: { type: String, trim: true },
+    studentEmail: { type: String, lowercase: true, trim: true },
+    emailSent: { type: Boolean, default: false },
+    lastEmailSentAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

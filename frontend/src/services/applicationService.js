@@ -37,3 +37,10 @@ export const updateApplication = (id, data) =>
 
 export const deleteApplication = (id) =>
   request(`/applications/${id}`, { method: 'DELETE' });
+
+export const sendStatusEmail = (id, payload) =>
+  request(`/applications/${id}/send-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
